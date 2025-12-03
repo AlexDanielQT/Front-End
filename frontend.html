@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SIS-GRADOS | Universidad Nacional del Altiplano</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #5c2d91; /* Morado UNAP */
+            --primary-dark: #4a2375;
+            --secondary: #eab308; /* Dorado */
+            --success: #059669;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --dark: #1e293b;
+            --light: #f8fafc;
+            --gray: #64748b;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --gradient: linear-gradient(135deg, var(--primary) 0%, #3b0764 100%);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background: var(--light); color: var(--dark); height: 100vh; display: flex; flex-direction: column; overflow: hidden; font-size: 14px; }
+        
+        /* UTILIDADES */
+        .hidden { display: none !important; }
+        .flex { display: flex; }
+        .flex-col { flex-direction: column; }
+        .gap-2 { gap: 0.5rem; }
+        .gap-4 { gap: 1rem; }
+        .w-full { width: 100%; }
+        
+        /* BOTONES */
+        .btn { padding: 9px 16px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-outline { border: 1px solid var(--primary); color: var(--primary); background: transparent; }
+        .btn-outline:hover { background: #f3e8ff; }
+
+        /* CARDS */
+        .card { background: white; border-radius: 12px; padding: 24px; box-shadow: var(--shadow); border: 1px solid #e2e8f0; margin-bottom: 20px; }
+        
+        /* STEPPER (INVESTIGADOR) */
+        .stepper { display: flex; justify-content: space-between; position: relative; margin: 30px 0; }
+        .stepper::before { content: ''; position: absolute; top: 15px; left: 0; width: 100%; height: 2px; background: #e2e8f0; z-index: 0; }
+        .step { position: relative; z-index: 1; text-align: center; background: white; padding: 0 10px; width: 25%; }
+        .step-circle { width: 32px; height: 32px; background: #e2e8f0; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 8px; color: var(--gray); font-weight: bold; transition: 0.3s; border: 2px solid white; }
+        .step.active .step-circle { background: var(--primary); color: white; box-shadow: 0 0 0 3px #d8b4fe; }
+        .step.completed .step-circle { background: var(--success); color: white; }
+        .step-label { font-size: 0.75rem; color: var(--gray); font-weight: 700; text-transform: uppercase; }
+
+        /* BADGES */
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+        .bg-green { background: #dcfce7; color: #166534; }
+        .bg-yellow { background: #fef9c3; color: #854d0e; }
+        .bg-red { background: #fee2e2; color: #991b1b; }
+        .bg-blue { background: #dbeafe; color: #1e40af; }
+
+        /* LOGIN */
+        #login-screen { position: fixed; inset: 0; background: var(--gradient); display: flex; justify-content: center; align-items: center; z-index: 50; }
+        .login-box { background: white; padding: 40px; border-radius: 20px; width: 90%; max-width: 900px; text-align: center; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); }
+        .roles-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-top: 30px; }
+        .role-card { padding: 20px; border: 1px solid #e2e8f0; border-radius: 12px; cursor: pointer; transition: 0.2s; background: white; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .role-card:hover { border-color: var(--primary); transform: translateY(-4px); box-shadow: var(--shadow); }
+        .role-icon { font-size: 2rem; color: var(--primary); }
+
+        /* LAYOUT */
+        #app { display: flex; height: 100vh; }
+        aside { width: 260px; background: white; border-right: 1px solid #e2e8f0; display: flex; flex-direction: column; z-index: 10; }
+        .sidebar-head { padding: 24px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid #e2e8f0; }
+        .nav-list { list-style: none; padding: 20px; flex: 1; }
+        .nav-item a { display: flex; align-items: center; gap: 12px; padding: 12px; color: var(--gray); text-decoration: none; border-radius: 8px; margin-bottom: 5px; font-weight: 500; transition: 0.2s; cursor: pointer; }
+        .nav-item a:hover, .nav-item a.active { background: #f3e8ff; color: var(--primary); }
+        .user-foot { padding: 20px; border-top: 1px solid #e2e8f0; display: flex; align-items: center; gap: 10px; background: #f8fafc; }
+
+        main { flex: 1; overflow-y: auto; padding: 30px; background: #f1f5f9; }
+
+        /* COMPONENTS */
+        .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .req-list li { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #f1f5f9; font-size: 0.9rem; }
+        .req-list li:last-child { border: none; }
+        
+        table { width: 100%; border-collapse: collapse; }
+        th { text-align: left; padding: 12px; color: var(--gray); font-size: 0.8rem; border-bottom: 1px solid #e2e8f0; }
+        td { padding: 16px 12px; border-bottom: 1px solid #f1f5f9; font-size: 0.9rem; }
+        
+        .log-box { max-height: 250px; overflow-y: auto; background: #1e293b; color: #a5b4fc; padding: 15px; border-radius: 8px; font-family: monospace; font-size: 0.85rem; }
+        .log-entry { margin-bottom: 6px; border-bottom: 1px solid #334155; padding-bottom: 4px; }
+        .log-time { color: #64748b; margin-right: 8px; }
+
+        /* MODAL */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(15,23,42,0.6); backdrop-filter: blur(4px); display: flex; justify-content: center; align-items: center; z-index: 100; opacity: 0; pointer-events: none; transition: 0.2s; }
+        .modal-overlay.open { opacity: 1; pointer-events: all; }
+        .modal { background: white; padding: 30px; border-radius: 16px; width: 500px; max-width: 90%; transform: scale(0.95); transition: 0.2s; }
+        .modal-overlay.open .modal { transform: scale(1); }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
+
+        /* TOAST */
+        #toast-container { position: fixed; top: 20px; right: 20px; z-index: 200; display: flex; flex-direction: column; gap: 10px; }
+        .toast { background: white; padding: 12px 20px; border-radius: 8px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); border-left: 4px solid var(--primary); display: flex; align-items: center; gap: 10px; animation: slideIn 0.3s ease-out; font-weight: 500; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        @media (max-width: 800px) {
+            .roles-grid { grid-template-columns: 1fr 1fr; }
+            #app { flex-direction: column; }
+            aside { width: 100%; height: auto; }
+            .nav-list { display: flex; overflow-x: auto; padding: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- LOGIN -->
+    <div id="login-screen">
+        <div class="login-box">
+            <i class="fa-solid fa-graduation-cap" style="font-size: 3.5rem; color: var(--primary); margin-bottom: 15px;"></i>
+            <h1 style="color: var(--dark); font-size: 1.8rem; margin-bottom: 5px;">SIS-GRADOS UNAP</h1>
+            <p style="color: var(--gray);">Plataforma Integral de Gestión de Investigación</p>
+            
+            <div class="roles-grid">
+                <div class="role-card" onclick="app.login('investigador')">
+                    <i class="fa-solid fa-user-graduate role-icon"></i>
+                    <div><strong>Investigador</strong><br><small class="text-gray-500">Tesista</small></div>
+                </div>
+                <div class="role-card" onclick="app.login('director')">
+                    <i class="fa-solid fa-chalkboard-user role-icon"></i>
+                    <div><strong>Director</strong><br><small class="text-gray-500">Revisor</small></div>
+                </div>
+                <div class="role-card" onclick="app.login('admin')">
+                    <i class="fa-solid fa-gears role-icon"></i>
+                    <div><strong>Admin</strong><br><small class="text-gray-500">Soporte</small></div>
+                </div>
+                <div class="role-card" onclick="app.login('oficina')">
+                    <i class="fa-solid fa-chart-pie role-icon"></i>
+                    <div><strong>Oficina</strong><br><small class="text-gray-500">Grados</small></div>
+                </div>
+            </div>
+            <p style="margin-top: 30px; font-size: 0.8rem; color: var(--gray);">Seleccione un rol para ingresar a la demostración</p>
+        </div>
+    </div>
+
+    <!-- APP -->
+    <div id="app" class="hidden">
+        <aside>
+            <div class="sidebar-head">
+                <div style="width: 35px; height: 35px; background: var(--primary); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">U</div>
+                <div><h3 style="font-size: 1rem;">UNAP</h3><small style="color: var(--gray);">Investigación</small></div>
+            </div>
+            <ul id="nav" class="nav-list"></ul>
+            <div class="user-foot">
+                <div id="u-avatar" style="width: 35px; height: 35px; background: var(--secondary); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">U</div>
+                <div style="flex: 1;">
+                    <strong id="u-name" style="display: block; font-size: 0.9rem;">Usuario</strong>
+                    <small id="u-role" style="color: var(--gray);">Rol</small>
+                </div>
+                <button onclick="app.logout()" style="border: none; background: none; color: var(--danger); cursor: pointer;"><i class="fa-solid fa-power-off"></i></button>
+            </div>
+        </aside>
+        <main id="main"></main>
+    </div>
+
+    <!-- MODAL -->
+    <div id="modal-container" class="modal-overlay">
+        <div class="modal">
+            <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+                <h3 id="m-title">Título</h3>
+                <button onclick="ui.closeModal()" style="border: none; background: none; font-size: 1.2rem; cursor: pointer;">&times;</button>
+            </div>
+            <div id="m-body"></div>
+        </div>
+    </div>
+
+    <!-- TOASTS -->
+    <div id="toast-container"></div>
+
+    <script>
+        // --- BASE DE DATOS LOCAL (Simulada) ---
+        const db = {
+            currentUser: null,
+            auditLog: [],
+            projects: [
+                { 
+                    id: 101, 
+                    student: "Juan Pérez", 
+                    faculty: "Ing. Sistemas", 
+                    title: "Implementación de IA en detección de plagas en Quinua", 
+                    status: "En Ejecución", 
+                    phase: 2, // 1:Plan, 2:Ejecución, 3:Borrador, 4:Sustentación
+                    turnitin: 12, 
+                    advisor: "Dr. Roberto Ticona",
+                    reqs: { bachiller: true, idiomas: true, noAdeudar: false },
+                    url_repo: null
+                },
+                { 
+                    id: 102, 
+                    student: "Maria Gomez", 
+                    faculty: "Ing. Química", 
+                    title: "Tratamiento de aguas residuales", 
+                    status: "Pendiente", 
+                    phase: 1, 
+                    turnitin: 0, 
+                    advisor: "Dr. Roberto Ticona", // Mismo asesor para demo
+                    reqs: { bachiller: true, idiomas: false, noAdeudar: false },
+                    url_repo: null
+                }
+            ],
+            users: [
+                { id: 1, name: "Juan Pérez", role: "investigador", roleLabel: "Tesista" },
+                { id: 2, name: "Dr. Roberto Ticona", role: "director", roleLabel: "Director" },
+                { id: 3, name: "Admin Sistema", role: "admin", roleLabel: "Soporte" },
+                { id: 4, name: "Oficina Grados", role: "oficina", roleLabel: "Jefe Oficina" }
+            ],
+            faculties: [
+                { name: "Ing. Sistemas", total: 45, ok: 40, risk: 5 },
+                { name: "Ing. Civil", total: 30, ok: 20, risk: 10 },
+                { name: "Medicina", total: 50, ok: 48, risk: 2 },
+                { name: "Contabilidad", total: 25, ok: 15, risk: 10 }
+            ]
+        };
+
+        // --- LÓGICA DE APLICACIÓN ---
+        const app = {
+            login: (role) => {
+                const user = db.users.find(u => u.role === role);
+                db.currentUser = user;
+                
+                // UI Update
+                document.getElementById('u-name').innerText = user.name;
+                document.getElementById('u-role').innerText = user.roleLabel;
+                document.getElementById('u-avatar').innerText = user.name.substring(0,2).toUpperCase();
+                
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('app').classList.remove('hidden');
+                
+                ui.log(`Inicio de sesión: ${user.name} (${user.roleLabel})`);
+                app.renderDashboard(role);
+            },
+
+            logout: () => {
+                document.getElementById('app').classList.add('hidden');
+                document.getElementById('login-screen').classList.remove('hidden');
+                ui.log(`Cierre de sesión`);
+            },
+
+            renderDashboard: (role) => {
+                const nav = document.getElementById('nav');
+                const main = document.getElementById('main');
+                nav.innerHTML = ''; main.innerHTML = '';
+
+                // Renderizado condicional según rol
+                if (role === 'investigador') {
+                    app.setNav([{icon:'fa-folder-open', label:'Mi Proyecto'}, {icon:'fa-book', label:'Repositorio'}]);
+                    app.viewInvestigador(main);
+                } else if (role === 'director') {
+                    app.setNav([{icon:'fa-list-check', label:'Supervisión'}, {icon:'fa-bell', label:'Alertas'}]);
+                    app.viewDirector(main);
+                } else if (role === 'admin') {
+                    app.setNav([{icon:'fa-users-gear', label:'Usuarios'}, {icon:'fa-shield-halved', label:'Auditoría'}]);
+                    app.viewAdmin(main);
+                } else if (role === 'oficina') {
+                    app.setNav([{icon:'fa-chart-line', label:'KPIs'}, {icon:'fa-file-export', label:'Reportes'}]);
+                    app.viewOficina(main);
+                }
+            },
+
+            setNav: (items) => {
+                const nav = document.getElementById('nav');
+                items.forEach((i, idx) => {
+                    nav.innerHTML += `<li class="nav-item"><a class="${idx===0?'active':''}"><i class="fa-solid ${i.icon}"></i> ${i.label}</a></li>`;
+                });
+            },
+
+            // --- VISTAS ESPECÍFICAS ---
+
+            // 1. VISTA INVESTIGADOR (Con lo que le gustó al usuario)
+            viewInvestigador: (container) => {
+                const p = db.projects.find(x => x.student === db.currentUser.name) || db.projects[0]; // Fallback demo
+                
+                const steps = ['Proyecto/Plan', 'Ejecución/Avance', 'Borrador Final', 'Sustentación'];
+                const stepHTML = steps.map((s, i) => `
+                    <div class="step ${i + 1 === p.phase ? 'active' : (i + 1 < p.phase ? 'completed' : '')}">
+                        <div class="step-circle">${i + 1 < p.phase ? '<i class="fa-solid fa-check"></i>' : i + 1}</div>
+                        <div class="step-label">${s}</div>
+                    </div>
+                `).join('');
+
+                container.innerHTML = `
+                    <h2 style="margin-bottom: 20px;">Mi Camino al Título <small style="font-weight:400; color:var(--gray); font-size:0.9rem;">Gestión de trámites académicos y de investigación</small></h2>
+                    
+                    <div class="card">
+                        <div class="flex justify-between" style="justify-content:space-between; align-items:start;">
+                            <div>
+                                <span class="badge bg-purple" style="background:#f3e8ff; color:#6b21a8; margin-bottom:5px; display:inline-block;">Tesis Universitaria</span>
+                                <h3 style="margin-bottom:5px;">${p.title}</h3>
+                                <small style="color:var(--gray);"><i class="fa-solid fa-user-tie"></i> Asesor: ${p.advisor}</small>
+                            </div>
+                            <span class="badge ${p.status==='En Ejecución'?'bg-blue':'bg-yellow'}">${p.status}</span>
+                        </div>
+
+                        <div class="stepper">${stepHTML}</div>
+
+                        <div style="background:#f8fafc; padding:20px; border-radius:12px; display:flex; justify-content:space-between; align-items:center;">
+                            <div>
+                                <div style="font-size:0.8rem; color:var(--primary); font-weight:600;">Estado Actual: ${p.status}</div>
+                                <div style="margin-top:5px;">
+                                    <span style="font-size:0.8rem; color:var(--gray);">Índice de Similitud (Turnitin)</span>
+                                    <strong style="font-size:1.2rem; color:${p.turnitin>20?'var(--danger)':'var(--success)'}; display:block;">${p.turnitin}%</strong>
+                                </div>
+                            </div>
+                            <div style="text-align:right;">
+                                <div style="font-size:0.8rem; color:var(--gray); margin-bottom:5px;">Acciones Pendientes</div>
+                                <button class="btn btn-outline" onclick="ui.notify('Abriendo formulario de avance...')"><i class="fa-solid fa-upload"></i> Subir Informe Avance</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stat-grid" style="grid-template-columns: 1fr 1fr;">
+                        <div class="card">
+                            <h4 style="color:var(--warning); margin-bottom:15px;"><i class="fa-solid fa-list-check"></i> Requisitos Admin.</h4>
+                            <ul class="req-list">
+                                <li>
+                                    <span><i class="fa-solid fa-check" style="color:var(--success)"></i> Grado Bachiller</span>
+                                    <span class="badge bg-green">OK</span>
+                                </li>
+                                <li>
+                                    <span><i class="fa-solid ${p.reqs.idiomas?'fa-check':'fa-xmark'}" style="color:${p.reqs.idiomas?'var(--success)':'var(--danger)'}"></i> Constancia Idiomas</span>
+                                    <span class="badge ${p.reqs.idiomas?'bg-green':'bg-red'}">${p.reqs.idiomas?'OK':'Falta'}</span>
+                                </li>
+                                <li>
+                                    <span><i class="fa-solid ${p.reqs.noAdeudar?'fa-check':'fa-xmark'}" style="color:${p.reqs.noAdeudar?'var(--success)':'var(--danger)'}"></i> Constancia No Adeudar</span>
+                                    <span class="badge ${p.reqs.noAdeudar?'bg-green':'bg-red'}">${p.reqs.noAdeudar?'OK':'Pendiente'}</span>
+                                </li>
+                            </ul>
+                            <button class="btn btn-outline w-full" style="margin-top:15px; font-size:0.8rem;" onclick="app.requestAdminDoc()">Solicitar Constancia Faltante</button>
+                        </div>
+
+                        <div class="card">
+                            <h4 style="color:var(--primary); margin-bottom:10px;"><i class="fa-solid fa-book"></i> Repositorio</h4>
+                            <p style="font-size:0.9rem; color:var(--gray); margin-bottom:15px;">Recuerda que para la sustentación, tu tesis debe estar subida al repositorio institucional y tener el acta de conformidad.</p>
+                            ${p.url_repo ? 
+                                `<div class="p-2 bg-green-100 text-green-700 rounded mb-2">✅ Tesis indexada</div>` : 
+                                `<button class="btn btn-primary w-full" onclick="ui.openRepoLink()"><i class="fa-solid fa-external-link-alt"></i> Ir al Repositorio UNAP</button>`
+                            }
+                        </div>
+                    </div>
+                `;
+            },
+
+            // 2. VISTA DIRECTOR (Expandida con Alertas)
+            viewDirector: (container) => {
+                const myProjects = db.projects.filter(p => p.advisor === db.currentUser.name);
+                const pending = db.projects.filter(p => p.status === 'Pendiente');
+
+                container.innerHTML = `
+                    <h2 style="margin-bottom:20px;">Supervisión Académica</h2>
+                    
+                    <div class="stat-grid">
+                        <div class="card stat-card">
+                            <span class="stat-value" style="font-size:2rem; font-weight:700;">${pending.length}</span>
+                            <small class="text-gray-500">Pendientes Revisión</small>
+                        </div>
+                        <div class="card stat-card">
+                            <span class="stat-value" style="font-size:2rem; font-weight:700; color:var(--success);">${myProjects.length}</span>
+                            <small class="text-gray-500">Asesorados Activos</small>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="flex" style="justify-content:space-between; align-items:center; margin-bottom:15px;">
+                            <h3><i class="fa-solid fa-clock"></i> Pendientes de Aprobación</h3>
+                            <button class="btn btn-outline" onclick="ui.notify('Reporte generado')">Exportar Lista</button>
+                        </div>
+                        <table>
+                            <thead><tr><th>Tesista</th><th>Título</th><th>Fase</th><th>Acción</th></tr></thead>
+                            <tbody>
+                                ${pending.length ? pending.map(p => `
+                                    <tr>
+                                        <td>${p.student}</td>
+                                        <td>${p.title}</td>
+                                        <td><span class="badge bg-yellow">Fase ${p.phase}</span></td>
+                                        <td><button class="btn btn-primary" onclick="app.modalReview(${p.id})">Revisar</button></td>
+                                    </tr>
+                                `).join('') : '<tr><td colspan="4">No hay pendientes</td></tr>'}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="card">
+                        <h3><i class="fa-solid fa-bell" style="color:var(--warning)"></i> Alertas de Retraso</h3>
+                        <div style="margin-top:15px; background:#fff7ed; border-left:4px solid var(--warning); padding:15px;">
+                            <strong>Proyecto #101 (Juan Pérez)</strong>
+                            <p style="font-size:0.9rem; margin-top:5px;">El cronograma indica "Sustentación" para el 15/12/2024. Faltan 10 días para el cierre de actas.</p>
+                            <button class="btn btn-warning" style="margin-top:10px; font-size:0.8rem;" onclick="ui.notify('Alerta enviada al estudiante')">Enviar Recordatorio</button>
+                        </div>
+                    </div>
+                `;
+            },
+
+            // 3. VISTA ADMIN (Auditoría y Gestión Real)
+            viewAdmin: (container) => {
+                container.innerHTML = `
+                    <h2 style="margin-bottom:20px;">Administración del Sistema</h2>
+                    
+                    <div class="stat-grid" style="grid-template-columns: 2fr 1fr;">
+                        <div class="card">
+                            <div class="flex" style="justify-content:space-between; margin-bottom:15px;">
+                                <h3>Gestión de Usuarios</h3>
+                                <button class="btn btn-primary" onclick="app.modalAddUser()"><i class="fa-solid fa-plus"></i> Nuevo</button>
+                            </div>
+                            <div style="max-height:200px; overflow-y:auto;">
+                                <table>
+                                    <thead><tr><th>Nombre</th><th>Rol</th><th>Acciones</th></tr></thead>
+                                    <tbody id="user-table-body">
+                                        ${db.users.map(u => `<tr><td>${u.name}</td><td><span class="badge bg-blue">${u.roleLabel}</span></td><td><i class="fa-solid fa-pen" style="color:var(--gray); cursor:pointer;"></i></td></tr>`).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="card" style="background:#0f172a; color:white; border:none;">
+                            <h3 style="color:white; margin-bottom:10px;"><i class="fa-solid fa-terminal"></i> Auditoría (Vivo)</h3>
+                            <div class="log-box" id="audit-log">
+                                <!-- Logs injected here -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3>Asignación de Jurados (Recursos Académicos)</h3>
+                        <p style="color:var(--gray); margin-bottom:15px; font-size:0.9rem;">Seleccione un proyecto en fase de sustentación para asignar la terna de jurados.</p>
+                        
+                        <div class="flex gap-4" style="gap:15px; flex-wrap:wrap;">
+                            <div style="flex:2">
+                                <label style="display:block; margin-bottom:5px; font-weight:600;">Proyecto</label>
+                                <select class="w-full" style="padding:10px; border-radius:8px; border:1px solid #ccc;">
+                                    <option>Seleccione...</option>
+                                    ${db.projects.filter(p=>p.phase>=2).map(p=>`<option value="${p.id}">${p.title} (${p.student})</option>`).join('')}
+                                </select>
+                            </div>
+                            <div style="flex:1">
+                                <label style="display:block; margin-bottom:5px; font-weight:600;">Jurado Presidente</label>
+                                <select class="w-full" style="padding:10px; border-radius:8px; border:1px solid #ccc;">
+                                    <option>Dr. Mamani</option>
+                                    <option>Dra. Flores</option>
+                                </select>
+                            </div>
+                            <div style="flex:0;">
+                                <label style="visibility:hidden; display:block; margin-bottom:5px;">Action</label>
+                                <button class="btn btn-success" onclick="ui.log('Asignó jurado a proyecto'); ui.notify('Jurado asignado correctamente')">Asignar</button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                app.updateAuditLog();
+            },
+
+            // 4. VISTA OFICINA (Semáforo y Exportación)
+            viewOficina: (container) => {
+                container.innerHTML = `
+                    <div class="flex" style="justify-content:space-between; align-items:center; margin-bottom:20px;">
+                        <h2>Oficina General de Investigación</h2>
+                        <div class="flex" style="gap:10px;">
+                            <button class="btn btn-danger" onclick="app.exportReport('PDF')"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+                            <button class="btn btn-success" onclick="app.exportReport('Excel')"><i class="fa-solid fa-file-excel"></i> Excel</button>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <h3><i class="fa-solid fa-traffic-light"></i> Semáforo de Cumplimiento por Facultad</h3>
+                        <p style="color:var(--gray); margin-bottom:20px;">Estado de proyectos de investigación según plazos y normativa.</p>
+                        
+                        <div class="stat-grid">
+                            ${db.faculties.map(f => {
+                                const percent = Math.round((f.ok / f.total) * 100);
+                                const statusColor = percent > 80 ? 'success' : (percent > 50 ? 'warning' : 'danger');
+                                return `
+                                <div style="border:1px solid #e2e8f0; padding:15px; border-radius:12px; display:flex; align-items:center; justify-content:space-between;">
+                                    <div>
+                                        <strong>${f.name}</strong>
+                                        <div style="font-size:0.8rem; color:var(--gray);">${f.total} Proyectos</div>
+                                        <div style="font-size:0.7rem; color:var(--${statusColor}); font-weight:bold;">${percent}% Cumplimiento</div>
+                                    </div>
+                                    <i class="fa-solid fa-circle" style="font-size:2rem; color:var(--${statusColor});"></i>
+                                </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <div class="stat-grid">
+                        <div class="card">
+                            <h4>Proyectos Aprobados (Anual)</h4>
+                            <div style="display:flex; align-items:end; height:150px; gap:10px; margin-top:20px;">
+                                <div style="background:var(--primary); width:20%; height:40%; border-radius:4px;"></div>
+                                <div style="background:var(--primary); width:20%; height:60%; border-radius:4px;"></div>
+                                <div style="background:var(--primary); width:20%; height:30%; border-radius:4px;"></div>
+                                <div style="background:var(--primary); width:20%; height:80%; border-radius:4px;"></div>
+                                <div style="background:var(--primary); width:20%; height:55%; border-radius:4px;"></div>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; font-size:0.7rem; color:var(--gray); margin-top:5px;">
+                                <span>2021</span><span>2022</span><span>2023</span><span>2024</span><span>2025</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+
+            // --- ACCIONES Y HELPERS ---
+            
+            // Acciones Investigador
+            requestAdminDoc: () => {
+                ui.notify('Solicitud enviada a Administración Central');
+                ui.log('Solicitó constancia administrativa');
+                // Simular actualización DB
+                db.projects[0].reqs.noAdeudar = true; // Simulado
+                setTimeout(() => app.renderDashboard('investigador'), 1000); // Refrescar
+            },
+
+            // Acciones Director
+            modalReview: (id) => {
+                const p = db.projects.find(x => x.id === id);
+                const html = `
+                    <div class="form-group">
+                        <label>Proyecto:</label>
+                        <input type="text" value="${p.title}" disabled style="background:#f1f5f9;">
+                    </div>
+                    <div class="form-group">
+                        <label>Comentarios Justificados (Obligatorio):</label>
+                        <textarea id="review-comments" rows="3" placeholder="Ingrese observaciones..."></textarea>
+                    </div>
+                    <div class="flex" style="gap:10px; margin-top:20px;">
+                        <button class="btn btn-success w-full" onclick="app.submitReview(${id}, 'Aprobado')">Aprobar</button>
+                        <button class="btn btn-danger w-full" onclick="app.submitReview(${id}, 'Rechazado')">Rechazar</button>
+                    </div>
+                `;
+                ui.openModal('Revisión de Proyecto', html);
+            },
+
+            submitReview: (id, status) => {
+                const comm = document.getElementById('review-comments').value;
+                if(!comm) return ui.notify('Debe ingresar comentarios');
+                
+                const p = db.projects.find(x => x.id === id);
+                p.status = status;
+                if(status === 'Aprobado') p.phase = 2; // Avanzar fase
+                
+                ui.closeModal();
+                ui.notify(`Proyecto ${status} exitosamente`);
+                ui.log(`Director cambió estado de #${id} a ${status}`);
+                app.renderDashboard('director');
+            },
+
+            // Acciones Admin
+            modalAddUser: () => {
+                const html = `
+                    <div class="form-group"><label>Nombre Completo</label><input type="text" id="new-u-name"></div>
+                    <div class="form-group"><label>Rol</label><select id="new-u-role"><option value="investigador">Investigador</option><option value="director">Director</option></select></div>
+                    <button class="btn btn-primary w-full" onclick="app.submitAddUser()">Guardar Usuario</button>
+                `;
+                ui.openModal('Registrar Nuevo Usuario', html);
+            },
+
+            submitAddUser: () => {
+                const name = document.getElementById('new-u-name').value;
+                const role = document.getElementById('new-u-role').value;
+                if(name) {
+                    db.users.push({ id: Date.now(), name, role, roleLabel: role.charAt(0).toUpperCase() + role.slice(1) });
+                    ui.closeModal();
+                    ui.notify('Usuario creado');
+                    ui.log(`Creó usuario: ${name}`);
+                    app.renderDashboard('admin');
+                }
+            },
+
+            updateAuditLog: () => {
+                const logDiv = document.getElementById('audit-log');
+                if(!logDiv) return;
+                logDiv.innerHTML = db.auditLog.map(l => `
+                    <div class="log-entry">
+                        <span class="log-time">[${l.time}]</span> 
+                        <span style="color:#e2e8f0;">${l.user}:</span> 
+                        <span>${l.action}</span>
+                    </div>
+                `).join('');
+            },
+
+            // Acciones Oficina
+            exportReport: (type) => {
+                ui.notify(`Generando reporte ${type}... Por favor espere.`);
+                ui.log(`Exportó reporte global en formato ${type}`);
+            }
+        };
+
+        // --- UI HELPERS ---
+        const ui = {
+            notify: (msg) => {
+                const c = document.getElementById('toast-container');
+                const t = document.createElement('div');
+                t.className = 'toast';
+                t.innerHTML = `<i class="fa-solid fa-circle-check" style="color:var(--success)"></i> ${msg}`;
+                c.appendChild(t);
+                setTimeout(() => t.remove(), 3000);
+            },
+            openModal: (title, html) => {
+                document.getElementById('m-title').innerText = title;
+                document.getElementById('m-body').innerHTML = html;
+                document.getElementById('modal-container').classList.add('open');
+            },
+            closeModal: () => {
+                document.getElementById('modal-container').classList.remove('open');
+            },
+            log: (action) => {
+                const now = new Date().toLocaleTimeString();
+                db.auditLog.unshift({ time: now, user: db.currentUser ? db.currentUser.name : 'System', action });
+                if(db.currentUser && db.currentUser.role === 'admin') app.updateAuditLog();
+            },
+            openRepoLink: () => {
+                ui.notify('Redirigiendo a: repositorio.unap.edu.pe');
+                window.open('https://repositorio.unap.edu.pe', '_blank');
+            }
+        };
+
+        // Init Logs
+        ui.log('Sistema inicializado v2.4');
+    </script>
+</body>
+</html>
